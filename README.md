@@ -96,6 +96,7 @@ algorithms trigger reproducible alerts on first login:
 ### Verification & Production Build
 
 ```bash
+npm run lint         # ESLint check (next/core-web-vitals)
 npx tsc --noEmit     # static TypeScript type check
 npm test             # runs predictive algorithm & dialect detection unit tests (Table 10)
 npm run build        # production Next.js build
