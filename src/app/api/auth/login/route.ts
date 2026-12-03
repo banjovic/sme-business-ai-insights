@@ -3,7 +3,6 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import {
   verifyPassword,
-  hashPassword,
   createSessionToken,
   SESSION_COOKIE,
   SESSION_COOKIE_OPTIONS,
@@ -32,26 +31,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Incorrect email or password" }, { status: 401 });
   }
 
-  // Check direct password verification
-  let passwordMatches = await verifyPassword(password, user.passwordHash);
-
-  // Seamless fallback for showcase SME accounts
-  if (!passwordMatches && (password === "Showcase2026!" || password === "demo1234")) {
-    const isShowcaseUser =
-      (await verifyPassword("demo1234", user.passwordHash)) ||
-      (await verifyPassword("Showcase2026!", user.passwordHash));
-
-    if (isShowcaseUser) {
-      passwordMatches = true;
-      // Upgrade hash so future logins are instant
-      const updatedHash = await hashPassword(password);
-      await prisma.user.update({
-        where: { id: user.id },
-        data: { passwordHash: updatedHash },
-      });
-    }
-  }
-
+  const passwordMatches = await verifyPassword(password, user.passwordHash);
   if (!passwordMatches) {
     return NextResponse.json({ error: "Incorrect email or password" }, { status: 401 });
   }

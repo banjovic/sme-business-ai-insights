@@ -4,12 +4,25 @@ import { type NextRequest, NextResponse } from "next/server";
 const AUTH_PAGES = ["/login", "/register"];
 const PROTECTED_PAGES = ["/dashboard", "/log", "/chat"];
 const PROTECTED_APIS = [
+  "/api/business",
   "/api/expenses",
   "/api/insights",
   "/api/sales",
   "/api/stock",
   "/api/chat",
 ];
+
+function getMiddlewareSecret(): Uint8Array | null {
+  const secret = process.env.SESSION_SECRET;
+  if (!secret) {
+    if (process.env.NODE_ENV === "production") {
+      console.error("SESSION_SECRET environment variable is not configured in production.");
+      return null;
+    }
+    return new TextEncoder().encode("dev-only-insecure-secret-change-me");
+  }
+  return new TextEncoder().encode(secret);
+}
 
 export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
@@ -29,17 +42,17 @@ export async function middleware(req: NextRequest) {
   let isAuthenticated = false;
 
   if (token) {
-    try {
-      const secret = new TextEncoder().encode(
-        process.env.SESSION_SECRET || "dev-only-insecure-secret-change-me"
-      );
-      const { payload } = await jwtVerify(token, secret);
-      if (typeof payload.userId === "string") {
-        isAuthenticated = true;
+    const secret = getMiddlewareSecret();
+    if (secret) {
+      try {
+        const { payload } = await jwtVerify(token, secret);
+        if (typeof payload.userId === "string") {
+          isAuthenticated = true;
+        }
+      } catch {
+        // Invalid or expired token
+        isAuthenticated = false;
       }
-    } catch {
-      // Invalid or expired token
-      isAuthenticated = false;
     }
   }
 
@@ -51,7 +64,7 @@ export async function middleware(req: NextRequest) {
   // 2. If user is unauthenticated and visits protected page -> redirect to login
   if (!isAuthenticated && isProtectedPage) {
     const loginUrl = new URL("/login", req.url);
-    loginUrl.searchParams.set("redirect_url", req.url);
+    loginUrl.searchParams.set("redirect_url", pathname + req.nextUrl.search);
     return NextResponse.redirect(loginUrl);
   }
 

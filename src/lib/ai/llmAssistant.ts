@@ -3,7 +3,7 @@
 // Enables free-flowing, open-ended conversational business intelligence.
 // Uses Gemini Flash/Pro when GEMINI_API_KEY is configured, or Anthropic Claude
 // when ANTHROPIC_API_KEY is configured. Grounded with live business metrics
-// from getBusinessSnapshot to eliminate hallucinations.
+// from getBusinessSnapshot to reduce unsupported responses.
 
 import type { BusinessSnapshot } from "./businessContext";
 
@@ -142,11 +142,14 @@ async function callGemini(apiKey: string, prompt: string, question: string): Pro
 
   for (const model of candidateModels) {
     try {
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
 
       const res = await fetch(url, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": apiKey,
+        },
         body: JSON.stringify({
           system_instruction: {
             parts: [{ text: prompt }],

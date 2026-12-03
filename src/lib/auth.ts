@@ -4,31 +4,17 @@ import { cookies } from "next/headers";
 
 /**
  * ==============================================================================
- * AUTHENTICATION ARCHITECTURE & STRATEGY
+ * AUTHENTICATION ARCHITECTURE (FR-01, NFR-02, NFR-04)
  * ==============================================================================
  *
- * CURRENT IMPLEMENTATION: Lightweight JWT Signed Cookie (`jose` + `bcryptjs`)
- * ------------------------------------------------------------------------------
- * This project uses an edge-compatible, stateless, signed-cookie JWT session mechanism:
- * 1. Zero External Network Latency: No external round-trips to third-party identity
- *    providers (e.g. Clerk/Auth0) during login, registration, or route middleware.
- * 2. Atomic Registration: When an SME owner creates an account, both the User and
- *    their Business profile are provisioned in a single database transaction.
- * 3. Edge-Native: Uses the standard Web Crypto API (`jose`), allowing `src/middleware.ts`
- *    to authenticate routes at the edge without heavy Node runtime dependencies.
- * 4. Zero-Friction Demo Mode: All 12 Nigerian SME showcase accounts can be logged in
- *    with a single click without external OTP or MFA challenges.
- *
- * FUTURE RECOMMENDATION & ENTERPRISE ROADMAP: NextAuth.js (Auth.js)
- * ------------------------------------------------------------------------------
- * For future multi-tenant scale and enterprise deployments, migrating to NextAuth.js
- * (Auth.js v5) is recommended when the platform requires:
- * - Enterprise Single Sign-On (SSO): Google Workspace, Microsoft Entra ID, or SAML
- *   for corporate SMEs and multi-branch retail networks.
- * - Centralized OAuth 2.0 / OpenID Connect identity federation.
- * - Standardized session synchronization across multi-subdomain architectures.
- * The database models (`User` and `Business`) have been structured so that an adapter
- * can easily attach to the existing schema.
+ * Edge-native, stateless, signed-cookie JWT session mechanism (`jose` + `bcryptjs`):
+ * 1. Avoids External Auth Round Trips: Verifies sessions locally using Web Crypto
+ *    APIs without external identity-provider network calls, reducing auth latency
+ *    on constrained mobile networks.
+ * 2. Atomic Multi-Tenant Registration: Creates the User and Business profile in
+ *    a single atomic Prisma transaction so row-level isolation applies immediately.
+ * 3. Secure Session Cookies: Signs HS256 JWTs stored in httpOnly, sameSite=lax
+ *    cookies (with `secure: true` in production) in accordance with NFR-04.
  * ==============================================================================
  */
 
@@ -43,9 +29,14 @@ export const SESSION_COOKIE_OPTIONS = {
 };
 
 export function getSecretKey() {
-  return new TextEncoder().encode(
-    process.env.SESSION_SECRET || "dev-only-insecure-secret-change-me"
-  );
+  const secret = process.env.SESSION_SECRET;
+  if (!secret) {
+    if (process.env.NODE_ENV === "production") {
+      throw new Error("SESSION_SECRET environment variable must be set in production.");
+    }
+    return new TextEncoder().encode("dev-only-insecure-secret-change-me");
+  }
+  return new TextEncoder().encode(secret);
 }
 
 export async function hashPassword(password: string): Promise<string> {

@@ -10,7 +10,7 @@ import {
 
 const schema = z.object({
   email: z.string().email(),
-  password: z.string().min(6, "Password must be at least 6 characters"),
+  password: z.string().min(8, "Password must be at least 8 characters"),
   businessName: z.string().min(2, "Business name is required"),
   sector: z.string().min(2, "Sector is required"),
   location: z.string().min(2, "Location is required"),

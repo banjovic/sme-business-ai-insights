@@ -1,7 +1,7 @@
 // Plain-Language Insight Generation Engine
 // ------------------------------------------
-// Design basis: Chapter 3 (Fig. 3.2 "AI/Machine Learning Layer" +
-// "Plain-Language Insight Generation Engine") and Chapter 4, Section 4.5.3.
+// Design basis: Chapter 3 (Figure 6, Section 3.6.1 "Decision Intelligence Layer")
+// and Chapter 4, Section 4.5.3.4.
 // Runs the three predictive models against a business's logged activity,
 // converts their structured output into short natural-language alerts, and
 // persists them to the Insight table so the dashboard and conversational

@@ -240,18 +240,14 @@ const BUSINESSES: SeedBusinessDef[] = [
   },
 ];
 
-async function main() {
-  const { prisma } = await import("../src/lib/prisma");
+function daysAgoDeterministic(base: Date, n: number) {
+  return new Date(base.getTime() - n * 86_400_000 + (n === 0 ? 0 : 60_000));
+}
 
-  console.log("Seeding 12 showcase Nigerian SME businesses...");
-
-  // Default password for showcase accounts
-  const passwordHash = await bcrypt.hash("Showcase2026!", 10);
-
-  // Check demo user
-  const legacyDemo = await prisma.user.findUnique({ where: { email: "demo@adaezestores.ng" } });
-  if (!legacyDemo) {
-    await prisma.user.create({
+async function seedEvaluationDemoAccount(prisma: any, passwordHash: string) {
+  let demoUser = await prisma.user.findUnique({ where: { email: "demo@adaezestores.ng" } });
+  if (!demoUser) {
+    demoUser = await prisma.user.create({
       data: {
         email: "demo@adaezestores.ng",
         passwordHash,
@@ -264,7 +260,97 @@ async function main() {
         },
       },
     });
+    console.log(" Created evaluation demo account (demo@adaezestores.ng)");
   }
+
+  const business = await prisma.business.findUnique({ where: { userId: demoUser.id } });
+  if (!business) return;
+  const businessId = business.id;
+
+  const existingStock = await prisma.stockItem.count({ where: { businessId } });
+  if (existingStock > 0) {
+    console.log(" Demo account (demo@adaezestores.ng) already seeded; leaving its data unchanged.");
+    return;
+  }
+
+  // Deterministic 5-week (35-day) retail evaluation dataset (Chapter 4, Table 10):
+  // 4 staple items, 58 sales records, and 20 categorised expenses engineered so all
+  // three statistical predictive models trigger reproducible alerts on first login.
+  const now = new Date();
+  const rice = await prisma.stockItem.create({
+    data: { businessId, name: "Bag of Rice (50kg)", quantityOnHand: 14, reorderPoint: 5, unitPrice: 35000 },
+  });
+  const oil = await prisma.stockItem.create({
+    data: { businessId, name: "Cooking Oil (5L)", quantityOnHand: 4, reorderPoint: 5, unitPrice: 9200 },
+  });
+  const milk = await prisma.stockItem.create({
+    data: { businessId, name: "Milk Cartons (Pack of 12)", quantityOnHand: 22, reorderPoint: 6, unitPrice: 7600 },
+  });
+  const detergent = await prisma.stockItem.create({
+    data: { businessId, name: "Detergent (1kg)", quantityOnHand: 30, reorderPoint: 8, unitPrice: 2100 },
+  });
+
+  const sales: { businessId: string; itemId: string; quantitySold: number; amount: number; date: Date }[] = [];
+  for (let d = 34; d >= 0; d -= 3) {
+    sales.push({ businessId, itemId: rice.id, quantitySold: 1, amount: 35000, date: daysAgoDeterministic(now, d) });
+  }
+  for (let d = 34; d >= 8; d -= 2) {
+    sales.push({ businessId, itemId: oil.id, quantitySold: 2, amount: 18400, date: daysAgoDeterministic(now, d) });
+  }
+  for (let d = 6; d >= 0; d -= 1) {
+    sales.push({ businessId, itemId: oil.id, quantitySold: 2, amount: 18400, date: daysAgoDeterministic(now, d) });
+  }
+  for (let d = 34; d >= 8; d -= 2) {
+    sales.push({ businessId, itemId: milk.id, quantitySold: 3, amount: 22800, date: daysAgoDeterministic(now, d) });
+  }
+  for (let d = 6; d >= 0; d -= 3) {
+    sales.push({ businessId, itemId: milk.id, quantitySold: 1, amount: 7600, date: daysAgoDeterministic(now, d) });
+  }
+  for (let d = 30; d >= 0; d -= 4) {
+    sales.push({ businessId, itemId: detergent.id, quantitySold: 2, amount: 4200, date: daysAgoDeterministic(now, d) });
+  }
+  await prisma.saleRecord.createMany({ data: sales });
+
+  const transportAmounts = [3234, 3212, 3540, 3655, 3071, 3694, 3656, 3622];
+  const transportDays = [32, 28, 24, 20, 16, 12, 8, 4];
+  const utilitiesAmounts = [4569, 4860, 4750, 4620, 4805, 4758];
+  const utilitiesDays = [28, 23, 18, 13, 8, 3];
+  const rentDays = [30, 24, 18, 12, 6];
+
+  const expenses: { businessId: string; category: string; amount: number; date: Date }[] = [
+    ...transportDays.map((d, idx) => ({
+      businessId,
+      category: "Transport",
+      amount: transportAmounts[idx],
+      date: daysAgoDeterministic(now, d),
+    })),
+    { businessId, category: "Transport", amount: 16500, date: daysAgoDeterministic(now, 2) },
+    ...rentDays.map((d) => ({
+      businessId,
+      category: "Rent",
+      amount: 45000,
+      date: daysAgoDeterministic(now, d),
+    })),
+    ...utilitiesDays.map((d, idx) => ({
+      businessId,
+      category: "Utilities",
+      amount: utilitiesAmounts[idx],
+      date: daysAgoDeterministic(now, d),
+    })),
+  ];
+  await prisma.expenseRecord.createMany({ data: expenses });
+  console.log(`   + Seeded 5-week evaluation dataset (${sales.length} sales, ${expenses.length} expenses) for demo@adaezestores.ng`);
+}
+
+async function main() {
+  const { prisma } = await import("../src/lib/prisma");
+
+  console.log("Seeding demo evaluation account and 12 showcase Nigerian SME businesses...");
+
+  // Default password for demo & showcase accounts
+  const passwordHash = await bcrypt.hash("Showcase2026!", 10);
+
+  await seedEvaluationDemoAccount(prisma, passwordHash);
 
   for (const def of BUSINESSES) {
     let user = await prisma.user.findUnique({ where: { email: def.email } });

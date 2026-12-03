@@ -1,5 +1,5 @@
-// Prisma schema implementing the conceptual ERD from Chapter 3 (Figure 3.4).
-// Uses PostgreSQL (see Chapter 4, Table 4.1) via DATABASE_URL (pooled runtime)
+// Prisma schema implementing the conceptual ERD from Chapter 3 (Figure 7, Section 3.6.2).
+// Uses PostgreSQL (see Chapter 4, Table 7) via DATABASE_URL (pooled runtime)
 // and DIRECT_URL (direct CLI connection for schema push/migrations).
 
 generator client {
@@ -15,7 +15,6 @@ datasource db {
 
 model User {
   id           String            @id @default(cuid())
-  clerkId      String?           @unique
   email        String            @unique
   passwordHash String?
   createdAt    DateTime          @default(now())
