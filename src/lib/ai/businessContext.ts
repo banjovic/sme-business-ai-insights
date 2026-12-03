@@ -2,7 +2,7 @@
 // -----------------------------
 // Extracts an operational snapshot of a business (inventory, 7-day sales velocities,
 // stockout risk alerts, slow periods, total expenditure, expense categories, and anomalies)
-// to ground the LLM in the firm's real data and prevent hallucination.
+// to ground the LLM in the firm's real data and reduce unsupported responses.
 
 import { prisma } from "@/lib/prisma";
 import { predictStockouts, type StockItemWithSales } from "./stockout";

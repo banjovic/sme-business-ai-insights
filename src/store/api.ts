@@ -8,7 +8,7 @@ export type ChatMessageDTO = { id: string; question: string; answer: string; tim
 export type BusinessDTO = { id: string; name: string; sector: string; location: string; email?: string };
 
 // RTK Query's built-in caching and automatic re-fetching (see Chapter 4,
-// Table 4.1) means the dashboard, logging forms, and chat all share one
+// Table 7) means the dashboard, logging forms, and chat all share one
 // consistent, de-duplicated view of server data without hand-written
 // loading/error state plumbing in every component.
 export const api = createApi({

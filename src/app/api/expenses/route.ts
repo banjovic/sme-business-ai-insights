@@ -6,7 +6,7 @@ import { requireCurrentBusiness, UnauthorizedError } from "@/lib/currentBusiness
 export async function GET() {
   try {
     const { business } = await requireCurrentBusiness();
-    const expenses = await prisma.expenseRecord.findMany({ where: { businessId: business.id }, orderBy: { date: "desc" }, take: 50 });
+    const expenses = await prisma.expenseRecord.findMany({ where: { businessId: business.id }, orderBy: { date: "desc" } });
     return NextResponse.json(
       expenses.map((e: any) => ({ id: e.id, category: e.category, amount: e.amount, date: e.date.toISOString() }))
     );

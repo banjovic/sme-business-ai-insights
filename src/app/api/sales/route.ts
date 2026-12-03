@@ -7,7 +7,7 @@ export async function GET() {
   try {
     const { business } = await requireCurrentBusiness();
     const sales = await prisma.saleRecord.findMany({
-      where: { businessId: business.id }, include: { item: true }, orderBy: { date: "desc" }, take: 50,
+      where: { businessId: business.id }, include: { item: true }, orderBy: { date: "desc" },
     });
     return NextResponse.json(
       sales.map((s: any) => ({
