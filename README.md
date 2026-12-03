@@ -16,10 +16,11 @@ spending flags — plus a conversational query interface.
 - **AI/ML layer:** Hand-written TypeScript models in `src/lib/ai/` —
   stockout prediction (sales-velocity based), slow-selling-period detection
   (recent-vs-baseline comparison), and unusual-spending detection
-  (z-score anomaly detection) — plus a rule-based conversational
-  intent-classifier standing in for the LLM function-calling design
-  described in Chapter 3, Section 3.6.4 (see that file for how to swap in
-  a real LLM API).
+  (z-score anomaly detection) — plus a grounded multilingual conversational
+  advisor (`llmAssistant.ts` / `conversational.ts`) that uses Gemini (or
+  Anthropic) with live business metrics and supports English, Nigerian Pidgin,
+  Yoruba, Igbo, and Hausa, with an automatic deterministic fallback when no
+  LLM API key is configured.
 - **Database:** PostgreSQL via Prisma (`prisma/schema.prisma` defines the schema).
 - **Auth:** Lightweight signed-cookie JWT session (`jose` + `bcryptjs`), directly integrated with Prisma.
 
@@ -42,15 +43,22 @@ As documented in Chapter 4 (Sections 4.2 & 4.3), **NextAuth.js (Auth.js v5)** is
 
 ---
 
-## Database setup
+## Database & environment setup
 
-The app uses the generated Prisma Client with PostgreSQL, including Supabase.
-Set `DATABASE_URL` in `.env` to your PostgreSQL connection string. The public
-Supabase URL and publishable key alone do not connect Prisma to the database.
-For a Supabase transaction pooler, use the connection parameters recommended
-in your project's connection settings.
+The app uses the generated Prisma Client with PostgreSQL (including Supabase).
+Copy `.env.example` to `.env` and fill in your values:
 
-`npm install` generates the client automatically. After changing the schema,
+```bash
+cp .env.example .env
+```
+
+- `DATABASE_URL` — PostgreSQL connection string used by Prisma Client at runtime (for Supabase, use the transaction pooler URL).
+- `DIRECT_URL` — Direct PostgreSQL connection string used by Prisma CLI for `db:push` and migrations.
+- `SESSION_SECRET` — Random secret used to sign JWT session cookies.
+- `GEMINI_API_KEY` *(optional)* — Google Gemini API key for the multilingual conversational advisor. If omitted, the chat assistant falls back to the built-in deterministic responder.
+- `GEMINI_MODEL` *(optional)* — Gemini model name (e.g., `gemini-2.5-flash`).
+
+`npm install` generates the Prisma client automatically. After changing the schema,
 run `npm run db:generate`. For a new database, run `npm run db:push` to create
 the application tables; review schema changes before applying to existing data.
 The optional demo seed adds data only if its demo email does not already exist.
@@ -104,7 +112,7 @@ prisma/
 | Auth | NextAuth.js/Auth.js (Recommended) | Lightweight signed-cookie JWT session (`jose` + `bcryptjs`) |
 | Database | PostgreSQL via Prisma | PostgreSQL via Prisma |
 | AI/ML layer | Separate Python/FastAPI microservice | In-process TypeScript (same algorithms, no cross-service hop) |
-| Conversational layer | LLM API via function-calling | Rule-based intent classifier over the same fixed intent set |
+| Conversational layer | LLM API via function-calling | In-context grounded LLM advisor (Gemini/Anthropic, supporting English, Pidgin, Yoruba, Igbo & Hausa) with deterministic fallback |
 
 Each simplification is called out in code comments at the relevant file,
 with the production-path swap documented alongside it.

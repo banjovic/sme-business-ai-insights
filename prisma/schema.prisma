@@ -1,7 +1,6 @@
 // Prisma schema implementing the conceptual ERD from Chapter 3 (Figure 3.4).
-// SQLite is used for local development/demo simplicity; the design maps
-// directly onto PostgreSQL (see Chapter 4, Table 4.1) for production use —
-// only the `provider` and `url` below would need to change.
+// Uses PostgreSQL (see Chapter 4, Table 4.1) via DATABASE_URL (pooled runtime)
+// and DIRECT_URL (direct CLI connection for schema push/migrations).
 
 generator client {
   provider = "prisma-client-js"
